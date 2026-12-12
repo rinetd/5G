@@ -1,0 +1,6 @@
+id=nr_signal_monitor
+name=5G 信号台
+version=v1.0
+versionCode=1
+author=reed
+description=WebUI 实时查看双卡 NR/LTE 信号；自动在 5G/4G 间选最稳档位；检测屏蔽器/干扰并记录坐标，可导出 CSV。

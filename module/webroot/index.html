@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NR 信号台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>5G 信号台</h1>
+  <div class="meta"><span id="dot" class="dot off"></span><span id="ts">--:--:--</span></div>
+</header>
+
+<div class="rate" id="rateRow">
+  <button data-rate="0" title="自适应刷新">自</button>
+  <button data-rate="1" title="1 秒">1</button>
+  <button data-rate="2" title="2 秒">2</button>
+  <button data-rate="3" title="3 秒">3</button>
+  <button data-rate="5" title="5 秒">5</button>
+</div>
+
+<section id="cards" class="cards"></section>
+
+<section class="panel">
+  <div class="row">
+    <div><div class="label">信号强度</div><div class="hint" id="huntHint">未开启，开启后边走边记，找最强/最弱点</div></div>
+    <button id="btnHunt" class="toggle off ic" title="记录轨迹"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/></svg></button>
+  </div>
+  <div class="row small">
+    <span class="hint" id="sceneInfo">场景 默认</span>
+    <button id="btnScene" class="ghost ic" title="切换场景/区域：存档当前轨迹并重置楼层基准"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg></button>
+  </div>
+  <div class="row small flrbar">
+    <span class="hint">楼层</span>
+    <button id="btnFloorDown" class="ghost sq ic" title="下一层"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+    <b id="floorNo">--</b>
+    <button id="btnFloorUp" class="ghost sq ic" title="上一层"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="fhBtn" class="ghost ic" title="层高（米）"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16"/><path d="M6 10l-3-3M6 14l-3 3M18 10l3-3M18 14l3 3"/></svg><span class="t">3.0</span></button>
+  </div>
+  <div class="hint" id="floorTip">点楼层数字可直设；层高按场景选（住宅/写字楼/商场）</div>
+  <div class="row small">
+    <span class="hint" id="locInfo">定位 --</span>
+    <button id="btnFix" class="ghost ic" title="精确定位"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+  </div>
+  <div class="stats">
+    <div><span class="k">最强</span><b id="bestVal">--</b><span class="hint" id="bestPos">--</span></div>
+    <div><span class="k">最弱</span><b id="worstVal">--</b><span class="hint" id="worstPos">--</span></div>
+  </div>
+  <div class="row small">
+    <span id="huntNow">当前 -- dBm</span>
+    <span id="huntDrop">落差 -- dB</span>
+  </div>
+  <canvas id="map" width="640" height="420"></canvas>
+  <div class="floors" id="floors"></div>
+  <canvas id="profile" width="640" height="240"></canvas>
+  <div class="row small">
+    <span id="dirInfo">方向 --</span>
+    <span id="floorInfo">海拔 --</span>
+  </div>
+  <div class="row small">
+    <span id="trackInfo">轨迹 0 点</span>
+    <button id="btnFloor" class="ghost ic" title="只看本层"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></button>
+    <button id="btnMark" class="ghost ic" title="标记此点"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h11l-1.6 4L17 12H6"/></svg></button>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="row">
+    <div><div class="label">自动 5G / 4G</div><div class="hint" id="autoHint">关闭</div></div>
+    <button id="btnAuto" class="toggle off ic" title="自动切换"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+    <button id="btnStop" class="ghost ic" title="停用：关闭自动与记录，后台停止采样"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.4 6.9a8 8 0 1 0 11.2 0"/></svg></button>
+  </div>
+  <div class="row btns">
+    <button id="btn5g" title="强制 5G">5G</button>
+    <button id="btnLte" title="强制 4G">4G</button>
+  </div>
+  <div class="row btns">
+    <button id="btnExport" class="ghost ic" title="导出 CSV"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg></button>
+    <button id="btnReload" class="ghost ic" title="刷新"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 2.3 5.6"/><path d="M4 4v5h5"/></svg></button>
+  </div>
+  <pre id="log"></pre>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
