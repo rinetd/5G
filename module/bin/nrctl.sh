@@ -93,6 +93,13 @@ pres() {  # 气压 hPa, 数据年龄秒 —— 读系统传感器最近事件（
     }'
 }
 
+wifi_fp() {  # 周边 Wi-Fi 指纹："BSSID:RSSI;BSSID:RSSI;..."
+  cmd wifi list-scan-results 2>/dev/null | awk '
+    NR>1 && $1 ~ /:/ && $2 ~ /^[0-9]+$/ {
+      r = $3; sub(/\(.*/, "", r); if (r != "" && !(seen[$1]++)) printf "%s=%s;", $1, r
+    }'
+}
+
 running() { [ -s "$STATE/daemon.pid" ] && kill -0 "$(cat "$STATE/daemon.pid")" 2>/dev/null; }
 
 start_daemon() { running || { setsid "$MOD/bin/nrd.sh" >/dev/null 2>&1 & sleep 1; }; }
@@ -114,12 +121,55 @@ status() {   # 一行 JSON，WebUI 每秒拉一次
   case "$pa" in ''|*[!0-9]*) pa=null ;; esac
   fbase=$(cat "$STATE/floor" 2>/dev/null)   # "楼层号,基准海拔"，手动指定
   [ -z "$fbase" ] && fbase="0,"
+  # 罗盘：WebView 常收不到 deviceorientation，改用系统“旋转矢量”传感器算方位角（实时、含磁北）
+  azim=$(dumpsys sensorservice 2>/dev/null | awk '
+    /^rotation vector  Non-wakeup: last/ { inp=1; next }
+    inp && /\(ts=/ { l=$0; next }
+    inp && /^[A-Za-z]/ && !/rotation vector/ { inp=0 }
+    END {
+      if (l == "") { print ""; exit }
+      sub(/.*\) /, "", l); split(l, a, ",")
+      x=a[1]+0; y=a[2]+0; z=a[3]+0
+      w2=1-x*x-y*y-z*z; if (w2<0) w2=0; w=sqrt(w2)
+      R10=2*(x*y+z*w); R11=1-2*(x*x+z*z)
+      az=atan2(R10,R11)*57.2957795; if (az<0) az+=360
+      print az
+    }')
+  case "$azim" in ''|*[!0-9.]*) azim=null ;; esac
+  # 周边 Wi-Fi 指纹缓存（12s，仅在校准存在时刷新，避免频繁扫描）
+  wc="$STATE/wifi.cache"
+  CS0="$STATE/calib"; sc0=$(cat "$STATE/scene" 2>/dev/null); [ -n "$sc0" ] && CS0="$STATE/calib.$sc0"
+  if [ -f "$CS0.wifi" ]; then
+    [ -s "$wc" ] && [ $(( $(date +%s) - $(stat -c %Y "$wc" 2>/dev/null || echo 0) )) -le 12 ] || wifi_fp > "$wc"
+  fi
+  # 定位校准：按场景隔离（每场景独立校准，互不影响）
+  CS="$STATE/calib"; [ -n "$scene" ] && CS="$STATE/calib.$scene"
+  [ -f "$STATE/calib_wifi" ] && [ ! -f "$CS.wifi" ] && cp -f "$STATE/calib_wifi" "$CS.wifi" 2>/dev/null
+  # 定位校准：wifi 指纹（匹配度）+ anchor 人工平移校正（文件 "trueLat trueLon acc dx dy"）
+  cal=$(awk -v wf="$CS.wifi" -v af="$CS.anchor" -v cfp="$CS.wifi.fp" \
+            -v scan="$(cat "$wc" 2>/dev/null)" 'BEGIN{
+    w="null"; a="null"; wa="null"; aa="null"; wm="null";
+    if ((getline lw < wf) > 0) { split(lw, x, " "); if (x[1] != "") { w="{\"lat\":" x[1] ",\"lon\":" x[2] "}"; wa=x[3] } }
+    if ((getline la < af) > 0) { split(la, y, " "); if (y[1] != "") { a="{\"lat\":" y[1] ",\"lon\":" y[2] ",\"dx\":" y[4] + 0 ",\"dy\":" y[5] + 0 "}"; aa=y[3] } }
+    if (w != "null" && scan != "") {
+      fp=""; while ((getline fl < cfp) > 0) fp=fp fl; close(cfp)
+      np=0; ns=split(fp, sa, ";")
+      for (i=1;i<=ns;i++) { if (sa[i]=="") continue; split(sa[i], kv, "="); stor[kv[1]]=kv[2]; np++ }
+      if (np > 0) {
+        ok=0; nt=split(scan, ca, ";")
+        for (j=1;j<=nt;j++) { if (ca[j]=="") continue; split(ca[j], cv, "="); b=cv[1];
+          if (b in stor) { d=cv[2]-stor[b]; if (d<0) d=-d; if (d<=12) ok++ } }
+        wm=sprintf("%.2f", ok/np)
+      }
+    }
+    printf "{\"wifi\":%s,\"anchor\":%s,\"accWifi\":%s,\"accAnchor\":%s,\"wifiMatch\":%s}\n", w, a, wa, aa, wm }')
+  [ -z "$cal" ] && cal=null
   lf="$STATE/loc.cache"   # 5s 缓存：WebUI 每秒拉一次，dumpsys location 很贵
   [ -s "$lf" ] && [ $(( $(date +%s) - $(stat -c %Y "$lf" 2>/dev/null || echo 0) )) -le 5 ] || loc > "$lf"
   sample | awk -v ts="$(date '+%F %T')" -v auto=$auto -v hunt=$hunt -v run=$run \
                  -v mode="$mode" -v why="$why" -v loc="$(cat "$lf" 2>/dev/null)" \
                  -v rate=$rate -v fh=$fh -v scene="$scene" -v fbase="$fbase" \
-                 -v pres=$pr -v prage=$pa \
+                 -v pres=$pr -v prage=$pa -v azim="$azim" -v cal="$cal" \
                  -v jam="$(tail -4 "$DATA/jam.csv" 2>/dev/null | tr '\n' ';')" \
                  -f "$MOD/bin/status.awk"
 }
@@ -189,6 +239,36 @@ case "$1" in
         status ;;
     esac ;;
   pres) pres ;;   # 供 nrd.sh 刷新气压缓存
+  wifi) wifi_fp; echo ;;
+  anchor)  # anchor <lat> <lon> | anchor off —— 人工基准点（按场景隔离）
+    CS="$STATE/calib"; sc=$(cat "$STATE/scene" 2>/dev/null); [ -n "$sc" ] && CS="$STATE/calib.$sc"
+    case "$2" in
+      off|clear) rm -f "$CS.anchor"; status ;;
+      cur) loc | awk -F, 'NF>=2 && $1!="" {printf "%s %s 4 0 0\n", $1, $2}' > "$CS.anchor"; status ;;
+      ''|*[!0-9.-]*) echo "用法: anchor <lat> <lon> | anchor off" ;;
+      *) case "$3" in ''|*[!0-9.-]*) echo "用法: anchor <lat> <lon>" ;;
+           *) loc | awk -F, -v tl="$2" -v to="$3" 'NF>=2 && $1!="" && $1>0 {printf "%s %s 4 %.8f %.8f\n", tl, to, tl-$1, to-$2}' > "$CS.anchor"; status ;; esac ;;
+    esac ;;
+  calib)  # calib <lat> <lon> —— 校准：按场景隔离；坐标以最后一次为准；Wi-Fi 指纹累积学习
+    sc=$(cat "$STATE/scene" 2>/dev/null); [ -z "$sc" ] && sc=default
+    CS="$STATE/calib"; [ "$sc" != "default" ] && CS="$STATE/calib.$sc"
+    cw=$(wifi_fp)
+    # 指纹累积：旧库 + 新扫描，同 BSSID 取新值（越校准越准）
+    printf '%s\n' "$cw" | awk -v old="$CS.wifi.fp" -v newfp="$cw" 'BEGIN{
+      while ((getline l < old) > 0) { n=split(l, a, ";");
+        for (i=1;i<=n;i++) { if (a[i]=="") continue; split(a[i], kv, "="); m[kv[1]]=kv[2] } }
+      close(old)
+      n=split(newfp, b, ";")
+      for (i=1;i<=n;i++) { if (b[i]=="") continue; split(b[i], kv, "="); m[kv[1]]=kv[2] }
+      out=""; for (k in m) out = out (out==""?"":";") k "=" m[k]
+      print out
+    }' > "$CS.wifi.fp.new" && mv "$CS.wifi.fp.new" "$CS.wifi.fp"
+    # 坐标：始终覆盖为最后一次校准（场景内唯一真值）
+    printf "%s %s 6\n" "$2" "$3" > "$CS.wifi"
+    status ;;
+  caloff)  # 清除当前场景的校准
+    CS="$STATE/calib"; sc=$(cat "$STATE/scene" 2>/dev/null); [ -n "$sc" ] && CS="$STATE/calib.$sc"
+    rm -f "$CS.wifi" "$CS.anchor" "$CS.wifi.fp"; status ;;
   set5g)  cmd phone set-allowed-network-types-for-users -s 0 "$(orig_mask)" && echo 5g > "$STATE/mode" ;;
   setlte) cmd phone set-allowed-network-types-for-users -s 0 "$MASK_LTE" && echo lte > "$STATE/mode" ;;
   auto)
@@ -204,5 +284,5 @@ case "$1" in
   export)
     d=/sdcard/Download/nrsignal-$(date +%Y%m%d-%H%M)
     mkdir -p "$d" && cp "$DATA"/*.csv "$d"/ 2>/dev/null && echo "$d" || echo "导出失败" ;;
-  *) echo "用法: nrctl.sh sample|status|set5g|setlte|auto on|off|hunt on|off|rate N|floor N|off|floorh 米|fix 秒|scene 名|stop|mark 名称|export" ;;
+  *) echo "用法: nrctl.sh sample|status|set5g|setlte|auto on|off|hunt on|off|rate N|floor N|off|floorh 米|fix 秒|scene 名|stop|mark 名称|export|wifi|calib lat lon|anchor lat lon|caloff" ;;
 esac

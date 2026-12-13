@@ -8,11 +8,23 @@ body {
   background: var(--bg); color: var(--fg);
   font: 15px/1.45 -apple-system, "Noto Sans SC", Roboto, sans-serif;
 }
-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .04em; }
-.meta { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
+header.hdr { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.hdtop { display: flex; align-items: center; justify-content: space-between; }
+.hdinfo { display: flex; align-items: center; gap: 5px; color: var(--dim); font-size: 11px; }
+.hdbig { display: flex; align-items: center; justify-content: space-between; }
+h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.meta { display: flex; align-items: center; gap: 5px; color: var(--dim); font-size: 12px; min-width: 0; }
+.sceneInline { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; color: var(--dim); font-size: 12px; white-space: nowrap; }
+.sceneInline button { flex: 0 0 auto; }
+.nw { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); flex: 0 0 auto; }
 .dot.on { background: var(--good); }
+/* 总开关：右上角常驻，绿=已开启，灭=停用；大按钮易点 */
+.master { flex: 0 0 auto !important; width: 40px; height: 40px; min-width: 40px; padding: 0 !important; border-radius: 50% !important; }
+.master.on { background: var(--good) !important; color: #06120b !important; border-color: var(--good) !important; box-shadow: 0 0 0 3px rgba(53,208,127,.22); }
+.master.off { background: #1a2430 !important; color: var(--dim) !important; }
+.master.off svg { opacity: .75; }
 
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
@@ -43,30 +55,48 @@ button.toggle { flex: 0 0 52px; font-weight: 700; }
 button.toggle.on { background: var(--good); color: #06120b; border-color: var(--good); }
 button.toggle.off { color: var(--dim); }
 
-.rate { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
-.rate .hint { margin-right: 2px; }
-.rate button { flex: 0 1 auto; padding: 6px 10px; font-size: 13px; border-radius: 9px; background: transparent; }
+.rate { display: inline-flex; align-items: center; gap: 5px; margin: 0; }
+.rate button { flex: 0 0 auto; min-width: 40px; height: 40px; padding: 0 8px; font-size: 15px; border-radius: 11px; background: transparent; }
 .rate button.on { background: var(--accent); border-color: var(--accent); color: #02121f; font-weight: 700; }
-#map { width: 100%; height: auto; aspect-ratio: 640 / 420; margin-top: 10px; background: #0f151c; border-radius: 10px; }
-#profile { width: 100%; height: auto; aspect-ratio: 640 / 240; margin-top: 8px; background: #0f151c; border-radius: 10px; }
+.info { color: var(--dim); font-size: 12px; margin-top: 7px; line-height: 1.35; }
+.toolbar { display: flex; gap: 6px; margin-top: 9px; }
+.toolbar button { flex: 1 1 0; height: 52px; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.toolbar .ic svg { width: 20px; height: 20px; }
+.toolbar button i { font-style: normal; font-size: 10px; color: var(--dim); line-height: 1; white-space: nowrap; }
+.toolbar button.on i, .toolbar button.toggle.on i { color: inherit; }
+#map { width: 100%; height: auto; aspect-ratio: 640 / 400; background: transparent; border-radius: 10px; display: block; }
+#map, #map.picking { touch-action: none; }
+.mapwrap { position: relative; margin-top: 10px; border-radius: 10px; overflow: hidden; background: #0f151c; width: 100%; }
+.mapwrap > #map { display: block; width: 100%; height: auto; aspect-ratio: 640 / 400; position: relative; z-index: 2; }
+.mapbg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; overflow: hidden; }
+.mapbg .mapinner { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 50% 50%; will-change: transform; }
+.mapbg img { border: 0; }
+#map { width: 100%; height: auto; aspect-ratio: 640 / 400; background: transparent; border-radius: 10px; display: block; margin: 0; }
+#profile { width: 100%; height: auto; aspect-ratio: 640 / 200; margin-top: 8px; background: #0f151c; border-radius: 10px; }
 .floors { margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.floors .fl { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 13px; border-top: 1px solid var(--line); }
+.floors .fl { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 14px; border-top: 1px solid var(--line); }
 .floors .fl:first-child { border-top: 0; }
-.floors .fh { color: var(--dim); font-size: 11px; letter-spacing: .04em; }
+.floors .fh { color: var(--dim); font-size: 11px; letter-spacing: .04em; padding: 6px 12px; }
 .floors .fh .fk, .floors .fh .fa, .floors .fh .fn, .floors .fh .fb, .floors .fh .fw { color: var(--dim); font-weight: 500; }
 .floors .fl.here { background: #10202e; box-shadow: inset 3px 0 0 var(--accent); }
-.floors .fk { flex: 0 0 56px; color: var(--fg); font-weight: 600; }
-.floors .fn { flex: 0 0 84px; text-align: right; color: var(--dim); }
+.floors .fk { flex: 0 0 48px; color: var(--fg); font-weight: 700; font-size: 15px; }
+.floors .fn { flex: 0 0 auto; text-align: right; color: var(--dim); white-space: nowrap; }
 .floors .fb { flex: 0 0 44px; text-align: right; font-weight: 700; }
 /* 楼层信号条：条长=该层最强，颜色=强度，一眼看出哪层信号最好 */
 .floors .fbar { flex: 1 1 auto; height: 12px; border-radius: 6px; overflow: hidden; background: #0b1117; box-shadow: inset 0 0 0 1px var(--line); }
-.floors .fbar i { display: block; height: 100%; border-radius: 6px; }
+.floors .fbar i { display: block; height: 100%; border-radius: 6px; transition: width .3s; }
 .floors .fh .fbar { height: auto; background: none; box-shadow: none; color: var(--dim); font-size: 11px; }
-.floors .hint { padding: 6px 10px; }
+.floors .hint { padding: 8px 12px; }
+.floors .fl.here .fk { color: var(--accent); }
 .stats { display: flex; gap: 10px; margin-top: 10px; }
-.flrbar { align-items: center; }
-.flrbar .sq { flex: 0 0 40px; padding: 6px 0; font-size: 20px; line-height: 1; }
-.flrbar #floorNo { flex: 0 0 76px; text-align: center; font-size: 22px; color: var(--fg); }
+.flrbar { align-items: center; gap: 6px; }
+.flrbar .flrlbl { flex: 0 0 auto; }
+.flrbar .flrg { display: flex; align-items: center; gap: 6px; }
+.sceneTag { flex: 0 0 auto; color: var(--dim); font-size: 12px; max-width: 44%; }
+.flrbar .sq { flex: 0 0 36px; height: 36px; padding: 0; }
+.flrbar #floorNo { flex: 0 0 52px; text-align: center; font-size: 21px; color: var(--fg); white-space: nowrap; }
+.flrbar #fhBtn { flex: 0 0 auto; height: 36px; }
+.flrbar .sceneInline { margin-left: auto; font-size: 12px; }
 .stats > div { flex: 1; background: #0e151c; border-radius: 10px; padding: 8px 10px; font-size: 13px; }
 .stats .k { color: var(--dim); margin-right: 6px; }
 .stats b { font-size: 16px; }
@@ -77,3 +107,70 @@ pre#log { color: var(--dim); font-size: 12px; margin: 10px 0 0; white-space: pre
 .ic svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; }
 .ic .t { margin-left: 4px; font-size: 12px; line-height: 1; }
 .sq.ic { min-width: 34px; padding: 4px 0; }
+
+
+/* 记录开关（工具栏最左，最宽） */
+.toolbar .recbtn { flex: 1.3 1 0 !important; flex-direction: column; gap: 2px; }
+.toolbar .recbtn .ico { display: flex; align-items: center; justify-content: center; height: 20px; }
+.toolbar .recbtn.off { color: var(--dim); }
+.toolbar .recbtn.off i { color: var(--dim); }
+.toolbar .recbtn.on { background: var(--good); border-color: var(--good); color: #06120b; }
+.toolbar .recbtn.on i { color: #06120b; font-weight: 700; }
+
+/* 层高 + 场景：靠右成组，图标带文字 */
+.flrbar .flrright { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.flrbar button.lbl { flex: 0 0 auto; height: 36px; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; }
+.flrbar button.lbl i { font-style: normal; font-size: 12px; white-space: nowrap; }
+.flrbar button.lbl.on { border-color: var(--accent); color: var(--accent); }
+
+/* 校位模式：地图可点选，显示十字光标 */
+#map.picking { cursor: crosshair; }
+
+/* 校准图钉（固定在地图中央） */
+.mapwrap .pin {
+  position: absolute; left: 50%; top: 50%; z-index: 4;
+  transform: translate(-50%, -88%);
+  display: none; pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,.55));
+}
+.mapwrap .pin.show { display: block; }
+.mapwrap .pin svg { display: block; }
+/* 校准确认条 */
+/* 校准提示条：放在地图下方，不遮挡地图 */
+.pickbar {
+  display: none; align-items: center; gap: 6px; margin-top: 8px;
+  padding: 7px 8px; border-radius: 10px;
+  background: #101821; border: 1px solid var(--line);
+}
+.pickbar.show { display: flex; }
+.pickbar .pickhint { flex: 1 1 auto; min-width: 0; }   /* 占位撑开，无文字 */
+.pickbar button { flex: 0 0 auto; height: 36px; padding: 0 14px; font-size: 13px; }
+.pickbar .zbtn { width: 36px; padding: 0; font-size: 18px; font-weight: 700; }
+.pickbar .pickz { flex: 0 0 auto; font-size: 12px; color: var(--fg); min-width: 40px; text-align: center; }
+#pickOk { background: var(--accent); border-color: var(--accent); color: #02121f; font-weight: 700; }
+
+/* 校准准星：中心点精确对齐地图中心，细线不遮挡 */
+.mapwrap .pin {
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 3px rgba(0,0,0,.9));
+}
+.mapwrap .pin svg { display: block; }
+.mapwrap .pin .dot {
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 5px;
+  margin: -2.5px 0 0 -2.5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 1.5px #4c9aff, 0 0 6px rgba(76,154,255,.9);
+}
+
+/* 地图右下角浮动按钮组：校位 + 自动视角（并排对齐，无底色只留圆框） */
+.mapwrap .mapbtn {
+  position: absolute; bottom: 10px; z-index: 3;
+  width: 34px; height: 34px; padding: 0; flex: 0 0 auto; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; border: 2px solid rgba(30,45,60,.55); color: #1b2b3a;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.55), 0 1px 4px rgba(0,0,0,.35);
+  text-shadow: 0 0 3px rgba(255,255,255,.9);
+}
+.mapwrap .mapbtn:active { background: rgba(255,255,255,.12); }
+/* 校位 → 右下角（唯一浮动按钮，点击即进入校准；取消/完成后自动回到居中视角） */
+.mapwrap .mapbtn-pick { right: 10px; }
+.mapwrap .mapbtn-pick.on { color: var(--accent); border-color: var(--accent); background: rgba(76,154,255,.16); }

@@ -20,6 +20,6 @@ END {
   fn = (fb[1] == "") ? 0 : fb[1]
   fa = (fb[2] == "") ? "null" : fb[2]
   fp = (fb[3] == "" || fb[3] == 0) ? "null" : fb[3]
-  printf "{\"ts\":\"%s\",\"auto\":%s,\"hunt\":%s,\"run\":%s,\"mode\":\"%s\",\"why\":\"%s\",\"loc\":\"%s\",\"rate\":%s,\"fn\":%s,\"fa\":%s,\"fp\":%s,\"fh\":%s,\"scene\":\"%s\",\"pres\":%s,\"prage\":%s,\"jam\":\"%s\",\"p\":[%s]}\n",
-         ts, auto, hunt, run, mode, why, loc, rate, fn, fa, fp, fh, scene, pres, prage, jam, rows
+  printf "{\"ts\":\"%s\",\"auto\":%s,\"hunt\":%s,\"run\":%s,\"mode\":\"%s\",\"why\":\"%s\",\"loc\":\"%s\",\"rate\":%s,\"fn\":%s,\"fa\":%s,\"fp\":%s,\"fh\":%s,\"scene\":\"%s\",\"pres\":%s,\"prage\":%s,\"azim\":%s,\"cal\":%s,\"jam\":\"%s\",\"p\":[%s]}\n",
+         ts, auto, hunt, run, mode, why, loc, rate, fn, fa, fp, fh, scene, pres, prage, (azim==""?"null":azim), cal, jam, rows
 }
